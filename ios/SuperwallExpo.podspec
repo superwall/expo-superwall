@@ -36,7 +36,7 @@ end
 # the Pods project. That is all it takes: Xcode links the product into this pod's static library
 # and copies the package's resource bundle into the app. Don't also link the product into the
 # app target, which fails the app's link with duplicate symbols.
-superwall_spm_version = '4.19.1'
+superwall_spm_version = '4.19.2'
 
 Pod::Spec.new do |s|
   s.name           = 'SuperwallExpo'
