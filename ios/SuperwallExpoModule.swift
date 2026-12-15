@@ -512,6 +512,14 @@ public class SuperwallExpoModule: Module {
       Superwall.shared.preloadAllPaywalls()
     }
 
+    Function("unloadPaywalls") { (placementNames: [String]) in
+      Superwall.shared.unloadPaywalls(forPlacements: Set(placementNames))
+    }
+
+    Function("unloadAllPaywalls") {
+      Superwall.shared.unloadAllPaywalls()
+    }
+
     Function("setLogLevel") { (level: String) in
       let logLevel = LogLevel.fromJson(level)
       if let logLevel = logLevel {

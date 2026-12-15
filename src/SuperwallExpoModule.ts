@@ -85,6 +85,8 @@ declare class SuperwallExpoModule extends NativeModule<SuperwallExpoModuleEvents
 
   preloadPaywalls(placementNames: string[]): void
   preloadAllPaywalls(): void
+  unloadPaywalls(placementNames: string[]): void
+  unloadAllPaywalls(): void
 
   setLogLevel(level: string): void
   setLocaleIdentifier(localeIdentifier: string | null): void

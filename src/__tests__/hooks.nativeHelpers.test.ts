@@ -21,6 +21,8 @@ const mockModule: Record<string, jest.Mock> = {
   removeAllPendingNonSuperwallNotificationRequests: jest.fn(),
   removeAllDeliveredSuperwallNotifications: jest.fn(),
   removeAllDeliveredNonSuperwallNotifications: jest.fn(),
+  unloadPaywalls: jest.fn(),
+  unloadAllPaywalls: jest.fn(),
 }
 
 const emit = (eventName: string, payload: any) => {
@@ -67,6 +69,16 @@ describe("hooks native helpers", () => {
 
     // iOS products have no full identifier.
     expect(productIdentifierForPurchase({ productIdentifier: "pro" })).toBe("pro")
+  })
+
+  it("unloads the paywalls of some placements, or all of them", async () => {
+    const store = useSuperwallStore.getState()
+
+    await store.unloadPaywalls(["onboarding", "settings"])
+    expect(mockModule.unloadPaywalls).toHaveBeenCalledWith(["onboarding", "settings"])
+
+    await store.unloadAllPaywalls()
+    expect(mockModule.unloadAllPaywalls).toHaveBeenCalled()
   })
 
   it("sets a single integration attribute and granted entitlements", async () => {

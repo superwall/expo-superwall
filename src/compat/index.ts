@@ -1016,6 +1016,44 @@ export default class Superwall {
   }
 
   /**
+   * iOS only. Unloads the paywalls for specific placements, freeing the memory they use. Does
+   * nothing on Android.
+   *
+   * Use this for paywalls you preloaded with {@link preloadPaywalls} that the user no longer
+   * needs. An unloaded paywall loads again the next time it's preloaded or presented. Preloading
+   * and unloading happen in the order you call them. A paywall is unloaded even if another
+   * placement also shows it, so to swap one set of paywalls for another, unload the old
+   * placements and then preload the new ones. A paywall on screen stays loaded.
+   *
+   * Note: While {@link PaywallOptions.shouldPreload} is `true`, the SDK loads them again the next
+   * time it preloads by itself, such as when the config refreshes or after {@link reset}.
+   *
+   * @param {Set<string>} placementNames - A set of placement names whose paywalls you want to unload.
+   *
+   * @returns {Promise<void>} A promise that resolves once the native SDK has been told.
+   */
+  async unloadPaywalls(placementNames: Set<string>): Promise<void> {
+    await this.awaitConfig()
+    SuperwallExpoModule.unloadPaywalls(Array.from(placementNames))
+  }
+
+  /**
+   * iOS only. Unloads all paywalls, freeing the memory they use. Does nothing on Android.
+   *
+   * An unloaded paywall loads again the next time it's preloaded or presented. A paywall on
+   * screen stays loaded.
+   *
+   * Note: While {@link PaywallOptions.shouldPreload} is `true`, the SDK loads them again the next
+   * time it preloads by itself, such as when the config refreshes or after {@link reset}.
+   *
+   * @returns {Promise<void>} A promise that resolves once the native SDK has been told.
+   */
+  async unloadAllPaywalls(): Promise<void> {
+    await this.awaitConfig()
+    SuperwallExpoModule.unloadAllPaywalls()
+  }
+
+  /**
    * Sets user attributes for use in paywalls and on the Superwall dashboard.
    *
    * If an attribute already exists, its value will be overwritten while other attributes remain unchanged.

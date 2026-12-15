@@ -210,6 +210,7 @@ export interface NotificationPermissionsDenied {
  * Options for configuring logging behavior.
  */
 export interface LoggingOptions {
+  /** The minimum level of logs to print. Defaults to `"warn"`, so only warnings and errors are printed. */
   level: LogLevel
   scopes: LogScope[]
 }
@@ -487,7 +488,7 @@ export const DefaultSuperwallOptions: SuperwallOptions = {
   isExternalDataCollectionEnabled: true,
   isGameControllerEnabled: false,
   logging: {
-    level: "info",
+    level: "warn",
     scopes: ["all"],
   },
   passIdentifiersToPlayStore: false,

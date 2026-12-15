@@ -354,6 +354,33 @@ export interface SuperwallStore {
    * @returns A promise that resolves when preloading is complete.
    */
   preloadPaywalls: (placements: string[]) => Promise<void>
+  /**
+   * iOS only. Unloads the paywalls for specific placements, freeing the memory they use. Does
+   * nothing on Android.
+   *
+   * Use this for paywalls you preloaded with {@link preloadPaywalls} that the user no longer
+   * needs. An unloaded paywall loads again the next time it's preloaded or presented. Preloading
+   * and unloading happen in the order you call them. A paywall is unloaded even if another
+   * placement also shows it, so to swap one set of paywalls for another, unload the old
+   * placements and then preload the new ones. A paywall on screen stays loaded.
+   *
+   * While `paywalls.shouldPreload` is `true`, the SDK loads them again the next time it preloads
+   * by itself, such as when the config refreshes or after `reset()`.
+   * @param placements - An array of placement names whose paywalls you want to unload.
+   * @returns A promise that resolves once the native SDK has been told.
+   * @since 1.10.0
+   */
+  unloadPaywalls: (placements: string[]) => Promise<void>
+  /**
+   * iOS only. Unloads all paywalls, freeing the memory they use. Does nothing on Android.
+   *
+   * An unloaded paywall loads again the next time it's preloaded or presented. A paywall on
+   * screen stays loaded. While `paywalls.shouldPreload` is `true`, the SDK loads them again the
+   * next time it preloads by itself, such as when the config refreshes or after `reset()`.
+   * @returns A promise that resolves once the native SDK has been told.
+   * @since 1.10.0
+   */
+  unloadAllPaywalls: () => Promise<void>
 
   /**
    * Sets custom attributes for the current user.
@@ -900,6 +927,14 @@ export const useSuperwallStore = create<SuperwallStore>((set, get) => ({
   preloadPaywalls: async (placements) => {
     await awaitConfigured()
     await SuperwallExpoModule.preloadPaywalls(placements)
+  },
+  unloadPaywalls: async (placements) => {
+    await awaitConfigured()
+    SuperwallExpoModule.unloadPaywalls(placements)
+  },
+  unloadAllPaywalls: async () => {
+    await awaitConfigured()
+    SuperwallExpoModule.unloadAllPaywalls()
   },
   setUserAttributes: async (attrs) => {
     await awaitConfigured()

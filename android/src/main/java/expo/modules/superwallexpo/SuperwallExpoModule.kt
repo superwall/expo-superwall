@@ -702,6 +702,11 @@ class SuperwallExpoModule : Module() {
       Superwall.instance.preloadAllPaywalls()
     }
 
+    // The Android SDK can't unload paywalls, so these do nothing there.
+    Function("unloadPaywalls") { _: List<String> -> }
+
+    Function("unloadAllPaywalls") {}
+
     Function("setLogLevel") { level: String ->
       val logLevel = LogLevel.values().find { it.toString().equals(level, ignoreCase = true) }
       if (logLevel != null) {

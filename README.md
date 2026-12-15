@@ -357,6 +357,8 @@ The hook returns an object representing the Superwall store. If a `selector` fun
     -   `togglePaywallSpinner: (isHidden: boolean) => Promise<void>`: Shows or hides the loading spinner on the currently presented paywall. Useful when a custom paywall action does asynchronous work. Does nothing if no paywall is presented.
     -   `preloadAllPaywalls: () => Promise<void>`: Preloads all paywalls.
     -   `preloadPaywalls: (placements: string[]) => Promise<void>`: Preloads paywalls for the specified placement IDs.
+    -   `unloadPaywalls: (placements: string[]) => Promise<void>`: iOS only. Unloads the preloaded paywalls for the specified placement IDs to free their memory. A paywall on screen stays loaded. Does nothing on Android.
+    -   `unloadAllPaywalls: () => Promise<void>`: iOS only. Unloads all preloaded paywalls to free their memory. A paywall on screen stays loaded. Does nothing on Android.
     -   `setUserAttributes: (attrs: Record<string, any>) => Promise<void>`: Sets custom attributes for the current user.
     -   `getUserAttributes: () => Promise<Record<string, any>>`: Retrieves the attributes of the current user.
     -   `setLogLevel: (level: string) => Promise<void>`: Sets the log level for the SDK. `level` can be one of: `"debug"`, `"info"`, `"warn"`, `"error"`, `"none"`.

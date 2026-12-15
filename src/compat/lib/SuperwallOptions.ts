@@ -90,7 +90,8 @@ export interface AdConsent {
  * Options for configuring logging behavior.
  */
 export class LoggingOptions {
-  level: LogLevel = LogLevel.Info
+  /** The minimum level of logs to print. Defaults to {@link LogLevel.Warn}, so only warnings and errors are printed. */
+  level: LogLevel = LogLevel.Warn
   scopes: LogScope[] = [LogScope.All]
 
   toJson(): object {
