@@ -250,9 +250,9 @@ export interface PaywallOptions {
    */
   overrideProductsByName?: Record<string, string>
   /**
-   * Whether to show an alert after the user restores a web purchase. Defaults to `true`.
-   *
-   * iOS only: ignored on Android.
+   * Whether to ask the user to check for subscriptions on the web when a restore from a paywall
+   * succeeds without restoring what the paywall offers, if web checkout is set up on the
+   * Superwall dashboard. Defaults to `true`. Supported on iOS and on Android.
    * @since 1.8.0
    */
   shouldShowWebRestorationAlert?: boolean
@@ -331,10 +331,19 @@ export interface SuperwallOptions {
   shouldBypassAppTransactionCheck: boolean
   /**
    * Number of times the SDK will attempt to get the Superwall configuration after
-   * a network failure before it times out. Defaults to 6.
-   * @platform iOS only
+   * a network failure before it times out. Defaults to 6. Lower it if you want `register`'s
+   * `onError` handler to be called sooner when the configuration can't be fetched.
+   * @platform iOS and Android
    */
   maxConfigRetryCount: number
+  /**
+   * Derives `user.seed` from the ID passed to `identify`, so the same user ID always gets the
+   * same seed (0 to 99). Defaults to false. Users who are already identified keep their seed.
+   *
+   * Android only: ignored on iOS, where Superwall turns this on for your app from the dashboard.
+   * @platform Android only
+   */
+  enableUserIdSeed: boolean
   /**
    * Enable mock review functionality. Defaults to false.
    * @platform Android only
@@ -404,10 +413,19 @@ export interface PartialSuperwallOptions {
   shouldBypassAppTransactionCheck?: boolean
   /**
    * Number of times the SDK will attempt to get the Superwall configuration after
-   * a network failure before it times out. Defaults to 6.
-   * @platform iOS only
+   * a network failure before it times out. Defaults to 6. Lower it if you want `register`'s
+   * `onError` handler to be called sooner when the configuration can't be fetched.
+   * @platform iOS and Android
    */
   maxConfigRetryCount?: number
+  /**
+   * Derives `user.seed` from the ID passed to `identify`, so the same user ID always gets the
+   * same seed (0 to 99). Defaults to false. Users who are already identified keep their seed.
+   *
+   * Android only: ignored on iOS, where Superwall turns this on for your app from the dashboard.
+   * @platform Android only
+   */
+  enableUserIdSeed?: boolean
   /**
    * Enable mock review functionality. Defaults to false.
    * @platform Android only
@@ -497,6 +515,7 @@ export const DefaultSuperwallOptions: SuperwallOptions = {
   shouldObservePurchases: false,
   shouldBypassAppTransactionCheck: false,
   maxConfigRetryCount: 6,
+  enableUserIdSeed: false,
   useMockReviews: false,
   testModeBehavior: "automatic",
 }

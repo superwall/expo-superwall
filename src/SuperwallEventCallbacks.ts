@@ -43,9 +43,8 @@ export interface SuperwallEventCallbacks {
    */
   onPaywallError?: (error: string) => void
   /**
-   * iOS only. Called when a paywall presented by `registerPlacement` is about to be dismissed.
-   * Scoped to `handlerId` like `onPaywallDismiss`. Never called on Android; use
-   * `willDismissPaywall` there.
+   * Called when a paywall presented by `registerPlacement` is about to be dismissed, before
+   * `onPaywallDismiss`. Scoped to `handlerId` like `onPaywallDismiss`.
    * @param paywallInfo - Information about the paywall. See {@link PaywallInfo}.
    * @param result - The result of the paywall interaction. See {@link PaywallResult}.
    */
@@ -194,7 +193,9 @@ export interface SuperwallEventCallbacks {
    * @param callback - The custom callback info containing name and optional variables.
    * @returns A promise or value with the result to send back to the paywall.
    */
-  onCustomCallback?: (callback: CustomCallback) => Promise<CustomCallbackResult> | CustomCallbackResult
+  onCustomCallback?: (
+    callback: CustomCallback,
+  ) => Promise<CustomCallbackResult> | CustomCallbackResult
 
   /**
    * An optional identifier used to scope certain events (like `onPaywallPresent`, `onPaywallDismiss`, `onPaywallSkip`)

@@ -2733,7 +2733,6 @@ export interface StripeCheckoutFailEvent {
 
 /**
  * A paywall teleported the user to a web flow in the browser, such as its checkout page.
- * iOS only.
  */
 export interface TeleportOpenEvent {
   /** A paywall teleported the user to a web flow in the browser. */
@@ -3535,7 +3534,7 @@ export type SuperwallExpoModuleEvents = {
    */
   onPaywallError: (params: { errorString: string; handlerId: string }) => void
   /**
-   * iOS only. Emitted when a paywall presented by `registerPlacement` is about to be dismissed.
+   * Emitted when a paywall presented by `registerPlacement` is about to be dismissed.
    * @param params - Event parameters.
    * @param params.paywallInfoJson - JSON representation of {@link PaywallInfo} for the paywall.
    * @param params.result - The result of the paywall interaction. See {@link PaywallResult}.

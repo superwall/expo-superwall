@@ -464,7 +464,7 @@ The `usePlacement` hook is designed to handle the presentation of paywalls based
         -   `onDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: Called when a paywall is dismissed.
             -   `paywallInfo: PaywallInfo`: Information about the dismissed paywall.
             -   `result: PaywallResult`: The result of the paywall interaction (e.g., `purchased`, `declined`, `restored`). See `SuperwallExpoModule.types.ts`.
-        -   `onWillDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: iOS only. Called when a paywall is about to be dismissed.
+        -   `onWillDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: Called when a paywall is about to be dismissed, before `onDismiss`.
         -   `onSkip?: (reason: PaywallSkippedReason) => void`: Called when a paywall is skipped (e.g., due to holdout group, no audience match).
             -   `reason: PaywallSkippedReason`: The reason why the paywall was skipped. See `SuperwallExpoModule.types.ts`.
         -   `onError?: (error: string) => void`: Called when an error occurs during paywall presentation or other SDK operations related to this placement.

@@ -53,6 +53,26 @@ class SuperwallEvent {
           map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
           map["data"] = superwallPlacement.data.toJson()
         }
+        is SuperwallEvent.StripeCheckoutStart -> {
+          map["event"] = "stripeCheckoutStart"
+          map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
+        }
+        is SuperwallEvent.StripeCheckoutSubmit -> {
+          map["event"] = "stripeCheckoutSubmit"
+          map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
+        }
+        is SuperwallEvent.StripeCheckoutComplete -> {
+          map["event"] = "stripeCheckoutComplete"
+          map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
+        }
+        is SuperwallEvent.StripeCheckoutFail -> {
+          map["event"] = "stripeCheckoutFail"
+          map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
+        }
+        is SuperwallEvent.TeleportOpen -> {
+          map["event"] = "teleportOpen"
+          map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()
+        }
         is SuperwallEvent.PaywallDecline -> {
           map["event"] = "paywallDecline"
           map["paywallInfo"] = superwallPlacement.paywallInfo.toJson()

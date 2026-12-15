@@ -314,3 +314,22 @@ describe("logging option defaults", () => {
     expect(new SuperwallOptions().logging.level).toBe("warn")
   })
 })
+
+describe("config retry and user ID seed options", () => {
+  it("default to the native SDKs' values", () => {
+    expect(DefaultSuperwallOptions.maxConfigRetryCount).toBe(6)
+    expect(DefaultSuperwallOptions.enableUserIdSeed).toBe(false)
+
+    const compatOptions = new SuperwallOptions().toJson() as Record<string, unknown>
+    expect(compatOptions.maxConfigRetryCount).toBe(6)
+    expect(compatOptions.enableUserIdSeed).toBe(false)
+  })
+
+  it("send the values the app sets", () => {
+    const compatOptions = new SuperwallOptions({
+      maxConfigRetryCount: 2,
+      enableUserIdSeed: true,
+    }).toJson() as Record<string, unknown>
+    expect(compatOptions).toMatchObject({ maxConfigRetryCount: 2, enableUserIdSeed: true })
+  })
+})

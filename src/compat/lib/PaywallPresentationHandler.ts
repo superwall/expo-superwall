@@ -15,7 +15,9 @@ export class PaywallPresentationHandler {
   onWillDismissHandler?: (info: PaywallInfo, result: PaywallResult) => void
   onErrorHandler?: (error: string) => void
   onSkipHandler?: (reason: PaywallSkippedReason) => void
-  onCustomCallbackHandler?: (callback: CustomCallback) => Promise<CustomCallbackResult> | CustomCallbackResult
+  onCustomCallbackHandler?: (
+    callback: CustomCallback,
+  ) => Promise<CustomCallbackResult> | CustomCallbackResult
 
   // Setters for the handlers
   onPresent(handler: (info: PaywallInfo) => void): void {
@@ -27,8 +29,8 @@ export class PaywallPresentationHandler {
   }
 
   /**
-   * iOS only. Sets the handler called when the paywall is about to be dismissed.
-   * Never called on Android.
+   * Sets the handler called when the paywall is about to be dismissed, before the
+   * `onDismiss` handler.
    */
   onWillDismiss(handler: (info: PaywallInfo, result: PaywallResult) => void): void {
     this.onWillDismissHandler = handler
@@ -42,7 +44,9 @@ export class PaywallPresentationHandler {
     this.onSkipHandler = handler
   }
 
-  onCustomCallback(handler: (callback: CustomCallback) => Promise<CustomCallbackResult> | CustomCallbackResult): void {
+  onCustomCallback(
+    handler: (callback: CustomCallback) => Promise<CustomCallbackResult> | CustomCallbackResult,
+  ): void {
     this.onCustomCallbackHandler = handler
   }
 }

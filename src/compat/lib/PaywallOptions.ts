@@ -110,9 +110,9 @@ export class PaywallOptions {
    */
   overrideProductsByName?: Record<string, string>
   /**
-   * Whether to show an alert after the user restores a web purchase. Defaults to `true`.
-   *
-   * iOS only: ignored on Android.
+   * Whether to ask the user to check for subscriptions on the web when a restore from a paywall
+   * succeeds without restoring what the paywall offers, if web checkout is set up on the
+   * Superwall dashboard. Defaults to `true`. Supported on iOS and on Android.
    * @since 1.8.0
    */
   shouldShowWebRestorationAlert?: boolean
