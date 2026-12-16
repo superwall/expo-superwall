@@ -721,13 +721,28 @@ public class SuperwallExpoModule: Module {
       UNUserNotificationCenter.current().removeAllPendingSuperwallNotificationRequests()
     }
 
-    // Push tokens and notification opens are only reported by the Android SDK.
-    Function("setPushToken") { (_: String) in }
+    // On iOS the token is the APNs device token as a hex string, such as the `data` of
+    // expo-notifications' `getDevicePushTokenAsync()`.
+    Function("setPushToken") { (token: String) in
+      guard let deviceToken = Data(apnsHexToken: token) else {
+        throw Exception(
+          name: "InvalidPushToken",
+          description: "Expected the APNs device token as a hex string."
+        )
+      }
+      Superwall.setPushToken(deviceToken)
+    }
 
-    Function("optOutOfNotifications") {}
+    Function("optOutOfNotifications") {
+      Superwall.optOutOfNotifications()
+    }
 
-    Function("optInToNotifications") {}
+    Function("optInToNotifications") {
+      Superwall.optInToNotifications()
+    }
 
+    // SuperwallKit only counts opens from a `UNNotificationResponse`, which JS can't create, so
+    // notification opens are only reported by the Android SDK.
     Function("handleNotificationOpen") { (_: [String: String]) in }
 
     Function("removeAllPendingNonSuperwallNotificationRequests") {
@@ -797,5 +812,28 @@ public class SuperwallExpoModule: Module {
       }
     }
     return false
+  }
+}
+
+extension Data {
+  /// Decodes an APNs device token from its hex string form. Returns `nil` if the string is empty
+  /// or isn't hex.
+  init?(apnsHexToken: String) {
+    let hex = apnsHexToken.filter { !$0.isWhitespace && $0 != "<" && $0 != ">" }
+    guard !hex.isEmpty, hex.count % 2 == 0, hex.allSatisfy({ $0.isHexDigit }) else {
+      return nil
+    }
+    var bytes: [UInt8] = []
+    bytes.reserveCapacity(hex.count / 2)
+    var index = hex.startIndex
+    while index < hex.endIndex {
+      let next = hex.index(index, offsetBy: 2)
+      guard let byte = UInt8(hex[index..<next], radix: 16) else {
+        return nil
+      }
+      bytes.append(byte)
+      index = next
+    }
+    self.init(bytes)
   }
 }

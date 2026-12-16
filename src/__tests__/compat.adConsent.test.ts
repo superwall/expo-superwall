@@ -89,4 +89,18 @@ describe("compat teleport events", () => {
     expect(withoutPaywall.event.type).toBe(EventType.teleportReturn)
     expect(withoutPaywall.event.paywallInfo).toBeUndefined()
   })
+
+  it("parses experimentAssignments and keeps its params", () => {
+    const params = {
+      assignments:
+        '[{"experiment_id":"1","variant_id":"2","variant_type":"TREATMENT","is_sent_to_server":true}]',
+      assignment_count: 1,
+    }
+    const info = SuperwallEventInfo.fromJson({
+      event: { event: "experimentAssignments" },
+      params,
+    })
+    expect(info.event.type).toBe(EventType.experimentAssignments)
+    expect(info.params).toEqual(params)
+  })
 })

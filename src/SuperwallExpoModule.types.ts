@@ -1800,6 +1800,20 @@ export interface ConfirmAllAssignmentsEvent {
 }
 
 /**
+ * The user's variant for each experiment in the configuration was chosen: each time the
+ * configuration loads, when the user resets, and when the variants saved for an identified user
+ * replace the ones chosen on the device. iOS only.
+ *
+ * Its details are in {@link SuperwallEventInfo.params}: `assignments` (a JSON string of
+ * `{ experiment_id, variant_id, variant_type, is_sent_to_server }` objects), `assignment_count`,
+ * and, when known, `app_transaction_id`, `app_install_date` and `first_seen_date` (ISO 8601).
+ */
+export interface ExperimentAssignmentsEvent {
+  /** The user's variant for each experiment was chosen. */
+  event: "experimentAssignments"
+}
+
+/**
  * A touch event began on the screen (generic).
  */
 export interface TouchesBeganEvent {
@@ -3046,6 +3060,7 @@ export type SuperwallEventType =
   | ConfigFailEvent["event"]
   | ConfigAttributesEvent["event"]
   | ConfirmAllAssignmentsEvent["event"]
+  | ExperimentAssignmentsEvent["event"]
   | TouchesBeganEvent["event"]
   | SurveyCloseEvent["event"]
   | RestoreStartEvent["event"]
@@ -3144,6 +3159,7 @@ export type SuperwallEvent =
   | ConfigFailEvent
   | ConfigAttributesEvent
   | ConfirmAllAssignmentsEvent
+  | ExperimentAssignmentsEvent
   | TouchesBeganEvent
   | SurveyCloseEvent
   | RestoreStartEvent

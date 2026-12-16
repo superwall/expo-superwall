@@ -129,10 +129,14 @@ declare class SuperwallExpoModule extends NativeModule<SuperwallExpoModuleEvents
   refreshConfiguration(): Promise<void>
 
   cancelAllScheduledNotifications(): void
-  /** Android only; the iOS module defines them as no-ops. */
+  /**
+   * Takes the FCM registration token on Android and the APNs device token as a hex string on iOS.
+   * The iOS module throws if the token isn't hex.
+   */
   setPushToken(token: string): void
   optOutOfNotifications(): void
   optInToNotifications(): void
+  /** Android only; the iOS module defines it as a no-op. */
   handleNotificationOpen(data: Record<string, string>): void
 
   /** iOS only; the Android module defines them as no-ops. */

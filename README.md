@@ -372,7 +372,9 @@ The hook returns an object representing the Superwall store. If a `selector` fun
     -   `getUserId`, `getIsLoggedIn`, `getIsPaywallPresented`, `getLatestPaywallInfo`, `getEventTrackingBehavior`, `getAdConsent`, `getLocaleIdentifier` and `getLogLevel`: Return the native SDK's current value.
     -   `setOverrideProductsByName: (overrides: Record<string, string>) => Promise<void>` and `getOverrideProductsByName`: Replace products on every paywall by product name, like the `overrideProductsByName` paywall option.
     -   `cancelAllScheduledNotifications: () => Promise<void>`: Cancels the local notifications Superwall scheduled, such as free trial reminders.
-    -   `setPushToken`, `optOutOfNotifications`, `optInToNotifications` and `handleNotificationOpen` (Android only, no-ops on iOS): Give Superwall the device's FCM token, opt the device out of or back in to Superwall's push notifications, and report that the user opened one.
+    -   `setPushToken: (token: string) => Promise<void>`: Gives Superwall the device's push token so it can send push notifications: the FCM registration token on Android, or the APNs device token as a hex string on iOS (for example the `data` of expo-notifications' `getDevicePushTokenAsync()`). The SDK doesn't request notification permission itself.
+    -   `optOutOfNotifications` and `optInToNotifications`: Opt the device out of, or back in to, Superwall's push notifications.
+    -   `handleNotificationOpen: (data: Record<string, string>) => Promise<void>` (Android only, no-op on iOS): Reports that the user opened a notification Superwall sent.
 
     -   `purchase: (product: string | ProductResponse) => Promise<PurchaseResultResponse>`: Purchases a product, given its identifier or a product returned by `products()`. On Android a product object is bought with its own base plan and offer.
     -   `setIntegrationAttribute: (attribute: IntegrationAttribute, value: string | null) => Promise<void>`: Sets one integration attribute, leaving the others as they are. `null` removes it.
