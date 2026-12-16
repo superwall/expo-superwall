@@ -3,6 +3,8 @@ const mockGetPresentationResult = jest.fn()
 const mockGetEntitlements = jest.fn()
 const mockGetSubscriptionStatus = jest.fn()
 const mockDidPurchase = jest.fn().mockResolvedValue(undefined)
+const mockUnloadPaywalls = jest.fn()
+const mockUnloadAllPaywalls = jest.fn()
 const mockListeners: Record<string, ((data: any) => unknown)[]> = {}
 
 // The compat configuration gate only needs an in-process event emitter.
@@ -23,6 +25,8 @@ jest.mock("../SuperwallExpoModule", () => ({
     getEntitlements: mockGetEntitlements,
     getSubscriptionStatus: mockGetSubscriptionStatus,
     didPurchase: mockDidPurchase,
+    unloadPaywalls: mockUnloadPaywalls,
+    unloadAllPaywalls: mockUnloadAllPaywalls,
   },
 }))
 
@@ -36,6 +40,7 @@ const {
   PurchaseController,
   PurchaseResultPurchased,
   SuperwallEventInfo,
+  SuperwallOptions,
 }: typeof import("../compat") = require("../compat")
 const {
   ComputedPropertyRequestType,
@@ -184,6 +189,14 @@ describe("compat Superwall methods", () => {
     await Superwall.configure({ apiKey: "api-key" })
   })
 
+  it("unloads the paywalls of a set of placements, or all of them", async () => {
+    await Superwall.shared.unloadPaywalls(new Set(["onboarding", "settings"]))
+    expect(mockUnloadPaywalls).toHaveBeenCalledWith(["onboarding", "settings"])
+
+    await Superwall.shared.unloadAllPaywalls()
+    expect(mockUnloadAllPaywalls).toHaveBeenCalled()
+  })
+
   it("returns a PresentationResult instance from getPresentationResult", async () => {
     mockGetPresentationResult.mockResolvedValueOnce({
       type: "Paywall",
@@ -292,5 +305,31 @@ describe("paywall option defaults", () => {
     const compatOptions = new PaywallOptions().toJson()
     expect(compatOptions.shouldPreload).toBe(true)
     expect(compatOptions.shouldShowWebPurchaseConfirmationAlert).toBe(true)
+  })
+})
+
+describe("logging option defaults", () => {
+  it("print only warnings and errors, as the native SDKs do", () => {
+    expect(DefaultSuperwallOptions.logging.level).toBe("warn")
+    expect(new SuperwallOptions().logging.level).toBe("warn")
+  })
+})
+
+describe("config retry and user ID seed options", () => {
+  it("default to the native SDKs' values", () => {
+    expect(DefaultSuperwallOptions.maxConfigRetryCount).toBe(6)
+    expect(DefaultSuperwallOptions.enableUserIdSeed).toBe(false)
+
+    const compatOptions = new SuperwallOptions().toJson() as Record<string, unknown>
+    expect(compatOptions.maxConfigRetryCount).toBe(6)
+    expect(compatOptions.enableUserIdSeed).toBe(false)
+  })
+
+  it("send the values the app sets", () => {
+    const compatOptions = new SuperwallOptions({
+      maxConfigRetryCount: 2,
+      enableUserIdSeed: true,
+    }).toJson() as Record<string, unknown>
+    expect(compatOptions).toMatchObject({ maxConfigRetryCount: 2, enableUserIdSeed: true })
   })
 })

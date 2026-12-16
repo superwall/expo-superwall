@@ -1800,6 +1800,20 @@ export interface ConfirmAllAssignmentsEvent {
 }
 
 /**
+ * The user's variant for each experiment in the configuration was chosen: each time the
+ * configuration loads, when the user resets, and when the variants saved for an identified user
+ * replace the ones chosen on the device. iOS only.
+ *
+ * Its details are in {@link SuperwallEventInfo.params}: `assignments` (a JSON string of
+ * `{ experiment_id, variant_id, variant_type, is_sent_to_server }` objects), `assignment_count`,
+ * and, when known, `app_transaction_id`, `app_install_date` and `first_seen_date` (ISO 8601).
+ */
+export interface ExperimentAssignmentsEvent {
+  /** The user's variant for each experiment was chosen. */
+  event: "experimentAssignments"
+}
+
+/**
  * A touch event began on the screen (generic).
  */
 export interface TouchesBeganEvent {
@@ -2733,7 +2747,6 @@ export interface StripeCheckoutFailEvent {
 
 /**
  * A paywall teleported the user to a web flow in the browser, such as its checkout page.
- * iOS only.
  */
 export interface TeleportOpenEvent {
   /** A paywall teleported the user to a web flow in the browser. */
@@ -3047,6 +3060,7 @@ export type SuperwallEventType =
   | ConfigFailEvent["event"]
   | ConfigAttributesEvent["event"]
   | ConfirmAllAssignmentsEvent["event"]
+  | ExperimentAssignmentsEvent["event"]
   | TouchesBeganEvent["event"]
   | SurveyCloseEvent["event"]
   | RestoreStartEvent["event"]
@@ -3145,6 +3159,7 @@ export type SuperwallEvent =
   | ConfigFailEvent
   | ConfigAttributesEvent
   | ConfirmAllAssignmentsEvent
+  | ExperimentAssignmentsEvent
   | TouchesBeganEvent
   | SurveyCloseEvent
   | RestoreStartEvent
@@ -3535,7 +3550,7 @@ export type SuperwallExpoModuleEvents = {
    */
   onPaywallError: (params: { errorString: string; handlerId: string }) => void
   /**
-   * iOS only. Emitted when a paywall presented by `registerPlacement` is about to be dismissed.
+   * Emitted when a paywall presented by `registerPlacement` is about to be dismissed.
    * @param params - Event parameters.
    * @param params.paywallInfoJson - JSON representation of {@link PaywallInfo} for the paywall.
    * @param params.result - The result of the paywall interaction. See {@link PaywallResult}.

@@ -357,6 +357,8 @@ The hook returns an object representing the Superwall store. If a `selector` fun
     -   `togglePaywallSpinner: (isHidden: boolean) => Promise<void>`: Shows or hides the loading spinner on the currently presented paywall. Useful when a custom paywall action does asynchronous work. Does nothing if no paywall is presented.
     -   `preloadAllPaywalls: () => Promise<void>`: Preloads all paywalls.
     -   `preloadPaywalls: (placements: string[]) => Promise<void>`: Preloads paywalls for the specified placement IDs.
+    -   `unloadPaywalls: (placements: string[]) => Promise<void>`: iOS only. Unloads the preloaded paywalls for the specified placement IDs to free their memory. A paywall on screen stays loaded. Does nothing on Android.
+    -   `unloadAllPaywalls: () => Promise<void>`: iOS only. Unloads all preloaded paywalls to free their memory. A paywall on screen stays loaded. Does nothing on Android.
     -   `setUserAttributes: (attrs: Record<string, any>) => Promise<void>`: Sets custom attributes for the current user.
     -   `getUserAttributes: () => Promise<Record<string, any>>`: Retrieves the attributes of the current user.
     -   `setLogLevel: (level: string) => Promise<void>`: Sets the log level for the SDK. `level` can be one of: `"debug"`, `"info"`, `"warn"`, `"error"`, `"none"`.
@@ -370,7 +372,9 @@ The hook returns an object representing the Superwall store. If a `selector` fun
     -   `getUserId`, `getIsLoggedIn`, `getIsPaywallPresented`, `getLatestPaywallInfo`, `getEventTrackingBehavior`, `getAdConsent`, `getLocaleIdentifier` and `getLogLevel`: Return the native SDK's current value.
     -   `setOverrideProductsByName: (overrides: Record<string, string>) => Promise<void>` and `getOverrideProductsByName`: Replace products on every paywall by product name, like the `overrideProductsByName` paywall option.
     -   `cancelAllScheduledNotifications: () => Promise<void>`: Cancels the local notifications Superwall scheduled, such as free trial reminders.
-    -   `setPushToken`, `optOutOfNotifications`, `optInToNotifications` and `handleNotificationOpen` (Android only, no-ops on iOS): Give Superwall the device's FCM token, opt the device out of or back in to Superwall's push notifications, and report that the user opened one.
+    -   `setPushToken: (token: string) => Promise<void>`: Gives Superwall the device's push token so it can send push notifications: the FCM registration token on Android, or the APNs device token as a hex string on iOS (for example the `data` of expo-notifications' `getDevicePushTokenAsync()`). The SDK doesn't request notification permission itself.
+    -   `optOutOfNotifications` and `optInToNotifications`: Opt the device out of, or back in to, Superwall's push notifications.
+    -   `handleNotificationOpen: (data: Record<string, string>) => Promise<void>` (Android only, no-op on iOS): Reports that the user opened a notification Superwall sent.
 
     -   `purchase: (product: string | ProductResponse) => Promise<PurchaseResultResponse>`: Purchases a product, given its identifier or a product returned by `products()`. On Android a product object is bought with its own base plan and offer.
     -   `setIntegrationAttribute: (attribute: IntegrationAttribute, value: string | null) => Promise<void>`: Sets one integration attribute, leaving the others as they are. `null` removes it.
@@ -462,7 +466,7 @@ The `usePlacement` hook is designed to handle the presentation of paywalls based
         -   `onDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: Called when a paywall is dismissed.
             -   `paywallInfo: PaywallInfo`: Information about the dismissed paywall.
             -   `result: PaywallResult`: The result of the paywall interaction (e.g., `purchased`, `declined`, `restored`). See `SuperwallExpoModule.types.ts`.
-        -   `onWillDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: iOS only. Called when a paywall is about to be dismissed.
+        -   `onWillDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void`: Called when a paywall is about to be dismissed, before `onDismiss`.
         -   `onSkip?: (reason: PaywallSkippedReason) => void`: Called when a paywall is skipped (e.g., due to holdout group, no audience match).
             -   `reason: PaywallSkippedReason`: The reason why the paywall was skipped. See `SuperwallExpoModule.types.ts`.
         -   `onError?: (error: string) => void`: Called when an error occurs during paywall presentation or other SDK operations related to this placement.

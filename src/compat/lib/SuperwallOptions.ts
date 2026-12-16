@@ -90,7 +90,8 @@ export interface AdConsent {
  * Options for configuring logging behavior.
  */
 export class LoggingOptions {
-  level: LogLevel = LogLevel.Info
+  /** The minimum level of logs to print. Defaults to {@link LogLevel.Warn}, so only warnings and errors are printed. */
+  level: LogLevel = LogLevel.Warn
   scopes: LogScope[] = [LogScope.All]
 
   toJson(): object {
@@ -122,6 +123,7 @@ export interface PartialSuperwallOptions {
   shouldObservePurchases?: boolean
   shouldBypassAppTransactionCheck?: boolean
   maxConfigRetryCount?: number
+  enableUserIdSeed?: boolean
   useMockReviews?: boolean
   testModeBehavior?: TestModeBehavior
   customerCenter?: CustomerCenterConfiguration
@@ -165,10 +167,19 @@ export class SuperwallOptions {
   shouldBypassAppTransactionCheck = false
   /**
    * Number of times the SDK will attempt to get the Superwall configuration after
-   * a network failure before it times out. Defaults to 6.
-   * @platform iOS only
+   * a network failure before it times out. Defaults to 6. Lower it if you want `register`'s
+   * `onError` handler to be called sooner when the configuration can't be fetched.
+   * @platform iOS and Android
    */
   maxConfigRetryCount = 6
+  /**
+   * Derives `user.seed` from the ID passed to `identify`, so the same user ID always gets the
+   * same seed (0 to 99). Defaults to false. Users who are already identified keep their seed.
+   *
+   * Android only: ignored on iOS, where Superwall turns this on for your app from the dashboard.
+   * @platform Android only
+   */
+  enableUserIdSeed = false
   /**
    * Enable mock review functionality. Defaults to false.
    * @platform Android only
@@ -257,6 +268,7 @@ export class SuperwallOptions {
       shouldObservePurchases: this.shouldObservePurchases,
       shouldBypassAppTransactionCheck: this.shouldBypassAppTransactionCheck,
       maxConfigRetryCount: this.maxConfigRetryCount,
+      enableUserIdSeed: this.enableUserIdSeed,
       useMockReviews: this.useMockReviews,
       testModeBehavior: this.testModeBehavior,
       customerCenter: this.customerCenter

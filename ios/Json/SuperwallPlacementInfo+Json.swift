@@ -186,6 +186,8 @@ extension SuperwallEvent {
       return ["event": "configAttributes"]
     case .confirmAllAssignments:
       return ["event": "confirmAllAssignments"]
+    case .experimentAssignments:
+      return ["event": "experimentAssignments"]
     case .configFail:
       return ["event": "configFail"]
     case .adServicesTokenRequestStart:

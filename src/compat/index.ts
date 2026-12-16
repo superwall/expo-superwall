@@ -13,9 +13,9 @@ import { fromJson as paywallResultFromJson } from "./lib/PaywallResult"
 import { PaywallSkippedReason } from "./lib/PaywallSkippedReason"
 import { PresentationResult } from "./lib/PresentationResult"
 import type { ProductStore } from "./lib/Product"
-import type { StoreProduct } from "./lib/StoreProduct"
 import type { PurchaseController } from "./lib/PurchaseController"
 import { RedemptionResults } from "./lib/RedemptionResults"
+import type { StoreProduct } from "./lib/StoreProduct"
 import { SubscriptionStatus } from "./lib/SubscriptionStatus"
 import type { SuperwallDelegate } from "./lib/SuperwallDelegate"
 import { SuperwallEventInfo } from "./lib/SuperwallEventInfo"
@@ -54,9 +54,9 @@ import type {
   RestorationResultResponse,
   ShowAlertOptions,
 } from "../SuperwallExpoModule.types"
+import { filterUndefined } from "../utils/filterUndefined"
 import { productIdentifierForPurchase } from "../utils/productIdentifier"
 import { purchasingObserverStateToJson } from "../utils/purchasingObserverState"
-import { filterUndefined } from "../utils/filterUndefined"
 
 export {
   CustomerCenterView,
@@ -940,11 +940,16 @@ export default class Superwall {
   }
 
   /**
-   * Android only. Gives Superwall the device's Firebase Cloud Messaging registration token, so it
-   * can send push notifications to this device. Call it on launch and whenever FCM issues a new
-   * token. Does nothing on iOS.
+   * Gives Superwall the device's push token, so it can send push notifications to this device.
+   * Call it on launch and whenever the token changes; an unchanged token isn't sent again.
    *
-   * @param token - The FCM registration token.
+   * - Android: pass the Firebase Cloud Messaging registration token.
+   * - iOS: pass the APNs device token as a hex string, such as the `data` of expo-notifications'
+   *   `getDevicePushTokenAsync()` (not an Expo push token). The promise rejects if it isn't hex.
+   *
+   * The SDK doesn't ask for notification permission or register for remote notifications itself.
+   *
+   * @param token - The FCM registration token on Android, or the hex APNs device token on iOS.
    */
   async setPushToken(token: string): Promise<void> {
     await this.awaitConfig()
@@ -952,9 +957,9 @@ export default class Superwall {
   }
 
   /**
-   * Android only. Stops Superwall sending push notifications to this device, until
+   * Stops Superwall sending push notifications to this device, until
    * {@link optInToNotifications} is called. Remembered across launches, {@link reset} and
-   * {@link identify}. Does nothing on iOS.
+   * {@link identify}. Doesn't change the system's notification permission.
    */
   async optOutOfNotifications(): Promise<void> {
     await this.awaitConfig()
@@ -962,8 +967,8 @@ export default class Superwall {
   }
 
   /**
-   * Android only. Lets Superwall send push notifications to this device again after
-   * {@link optOutOfNotifications}. Devices are opted in by default. Does nothing on iOS.
+   * Lets Superwall send push notifications to this device again after
+   * {@link optOutOfNotifications}. Devices are opted in by default.
    */
   async optInToNotifications(): Promise<void> {
     await this.awaitConfig()
@@ -974,7 +979,7 @@ export default class Superwall {
    * Android only. Tells Superwall the user opened a notification, so it can measure the
    * notifications it sends. Pass the data of a notification the user tapped; never call it when
    * a message is merely delivered. Notifications Superwall didn't send are ignored. Does nothing
-   * on iOS.
+   * on iOS, where SuperwallKit only counts opens it receives as a native `UNNotificationResponse`.
    *
    * @param data - The notification's data.
    */
@@ -1013,6 +1018,44 @@ export default class Superwall {
   async preloadPaywalls(placementNames: Set<string>): Promise<void> {
     await this.awaitConfig()
     await SuperwallExpoModule.preloadPaywalls(Array.from(placementNames))
+  }
+
+  /**
+   * iOS only. Unloads the paywalls for specific placements, freeing the memory they use. Does
+   * nothing on Android.
+   *
+   * Use this for paywalls you preloaded with {@link preloadPaywalls} that the user no longer
+   * needs. An unloaded paywall loads again the next time it's preloaded or presented. Preloading
+   * and unloading happen in the order you call them. A paywall is unloaded even if another
+   * placement also shows it, so to swap one set of paywalls for another, unload the old
+   * placements and then preload the new ones. A paywall on screen stays loaded.
+   *
+   * Note: While {@link PaywallOptions.shouldPreload} is `true`, the SDK loads them again the next
+   * time it preloads by itself, such as when the config refreshes or after {@link reset}.
+   *
+   * @param {Set<string>} placementNames - A set of placement names whose paywalls you want to unload.
+   *
+   * @returns {Promise<void>} A promise that resolves once the native SDK has been told.
+   */
+  async unloadPaywalls(placementNames: Set<string>): Promise<void> {
+    await this.awaitConfig()
+    SuperwallExpoModule.unloadPaywalls(Array.from(placementNames))
+  }
+
+  /**
+   * iOS only. Unloads all paywalls, freeing the memory they use. Does nothing on Android.
+   *
+   * An unloaded paywall loads again the next time it's preloaded or presented. A paywall on
+   * screen stays loaded.
+   *
+   * Note: While {@link PaywallOptions.shouldPreload} is `true`, the SDK loads them again the next
+   * time it preloads by itself, such as when the config refreshes or after {@link reset}.
+   *
+   * @returns {Promise<void>} A promise that resolves once the native SDK has been told.
+   */
+  async unloadAllPaywalls(): Promise<void> {
+    await this.awaitConfig()
+    SuperwallExpoModule.unloadAllPaywalls()
   }
 
   /**

@@ -99,6 +99,8 @@ export enum EventType {
   customPlacement = "customPlacement",
   errorThrown = "errorThrown",
   confirmAllAssignments = "confirmAllAssignments",
+  /** iOS only. The experiment variants are in the event info's `params`. */
+  experimentAssignments = "experimentAssignments",
   configFail = "configFail",
   adServicesTokenRequestStart = "adServicesTokenRequestStart",
   adServicesTokenRequestFail = "adServicesTokenRequestFail",
@@ -302,6 +304,7 @@ export class SuperwallEvent {
       case EventType.adServicesTokenRequestStart:
       case EventType.errorThrown:
       case EventType.confirmAllAssignments:
+      case EventType.experimentAssignments:
       case EventType.shimmerViewStart:
       case EventType.subscriptionStatusDidChange:
       case EventType.enrichmentFail:

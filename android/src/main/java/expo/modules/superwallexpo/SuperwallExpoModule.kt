@@ -96,6 +96,7 @@ class SuperwallExpoModule : Module() {
 
   private val onPaywallPresent = "onPaywallPresent"
   private val onPaywallDismiss = "onPaywallDismiss"
+  private val onPaywallWillDismiss = "onPaywallWillDismiss"
   private val onPaywallError = "onPaywallError"
   private val onPaywallSkip = "onPaywallSkip"
   private val onCustomCallback = "onCustomCallback"
@@ -159,6 +160,7 @@ class SuperwallExpoModule : Module() {
     Events(
       onPaywallPresent,
       onPaywallDismiss,
+      onPaywallWillDismiss,
       onPaywallError,
       onPaywallSkip,
       onCustomCallback,
@@ -374,6 +376,16 @@ class SuperwallExpoModule : Module() {
           "handlerId" to handlerId)
           
           trySendEvent(onPaywallDismiss, data)
+        }
+
+        handler?.onWillDismiss { paywallInfo, result ->
+          val data =
+          mapOf(
+            "paywallInfoJson" to paywallInfo.toJson(),
+          "result" to result.toJson(),
+          "handlerId" to handlerId)
+
+          trySendEvent(onPaywallWillDismiss, data)
         }
 
         handler?.onError { error ->
@@ -701,6 +713,11 @@ class SuperwallExpoModule : Module() {
     Function("preloadAllPaywalls") {
       Superwall.instance.preloadAllPaywalls()
     }
+
+    // The Android SDK can't unload paywalls, so these do nothing there.
+    Function("unloadPaywalls") { _: List<String> -> }
+
+    Function("unloadAllPaywalls") {}
 
     Function("setLogLevel") { level: String ->
       val logLevel = LogLevel.values().find { it.toString().equals(level, ignoreCase = true) }

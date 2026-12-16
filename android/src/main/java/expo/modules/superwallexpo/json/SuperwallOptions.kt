@@ -32,6 +32,13 @@ fun superwallOptionsFromJson(json: Map<String, Any?>, context: Context? = null):
   options.enableExperimentalDeviceVariables = (json["enableExperimentalDeviceVariables"] as Boolean?)?:false
   options.shouldObservePurchases = (json["shouldObservePurchases"] as Boolean?)?:false
   options.useMockReviews = (json["useMockReviews"] as Boolean?)?:false
+  // JS numbers arrive as Double; the native setter clamps negatives to 0.
+  (json["maxConfigRetryCount"] as? Number)?.let {
+    options.maxConfigRetryCount = it.toInt()
+  }
+  (json["enableUserIdSeed"] as? Boolean)?.let {
+    options.enableUserIdSeed = it
+  }
   options.testModeBehavior = when ((json["testModeBehavior"] as String?)?.lowercase()) {
     "automatic" -> TestModeBehavior.AUTOMATIC
     "whenenabledforuser" -> TestModeBehavior.WHEN_ENABLED_FOR_USER
@@ -77,6 +84,9 @@ fun superwallOptionsFromJson(json: Map<String, Any?>, context: Context? = null):
       paywalls.shouldShowPurchaseFailureAlert = shouldShowPurchaseFailureAlert ?: paywalls.shouldShowPurchaseFailureAlert
       paywalls.shouldPreload = shouldPreload ?: paywalls.shouldPreload
       paywalls.automaticallyDismiss = automaticallyDismiss ?: paywalls.automaticallyDismiss
+      (paywallsMap?.get("shouldShowWebRestorationAlert") as? Boolean)?.let {
+        paywalls.shouldShowWebRestorationAlert = it
+      }
       // Note: shouldShowWebPurchaseConfirmationAlert is iOS-only
 
       val restoreFailedMap = paywallsMap?.get("restoreFailed") as Map<String, Any>?

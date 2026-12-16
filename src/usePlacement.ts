@@ -32,7 +32,7 @@ export interface usePlacementCallbacks {
   onPresent?: (paywallInfo: PaywallInfo) => void
   /** Called when a paywall is dismissed. */
   onDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void
-  /** iOS only. Called when a paywall is about to be dismissed. Never called on Android. */
+  /** Called when a paywall is about to be dismissed, before `onDismiss`. */
   onWillDismiss?: (paywallInfo: PaywallInfo, result: PaywallResult) => void
   /** Called when a paywall is skipped. */
   onSkip?: (reason: PaywallSkippedReason) => void
@@ -42,7 +42,9 @@ export interface usePlacementCallbacks {
    * Called when a custom callback is invoked from a paywall.
    * Return a result to send back to the paywall.
    */
-  onCustomCallback?: (callback: CustomCallback) => Promise<CustomCallbackResult> | CustomCallbackResult
+  onCustomCallback?: (
+    callback: CustomCallback,
+  ) => Promise<CustomCallbackResult> | CustomCallbackResult
 }
 
 /**
