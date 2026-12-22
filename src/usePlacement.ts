@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from "react"
+import { useCallback, useId, useState } from "react"
 
 import type {
   CustomCallback,
@@ -111,17 +111,6 @@ export function usePlacement(callbacks: usePlacementCallbacks = {}) {
   const id = useId()
 
   const [state, setState] = useState<PaywallState>({ status: "idle" })
-  const pendingFeatureRef = useRef<RegisterPlacementArgs["feature"]>(undefined)
-
-  const clearPendingFeature = useCallback(() => {
-    pendingFeatureRef.current = undefined
-  }, [])
-
-  const runPendingFeature = useCallback(() => {
-    const feature = pendingFeatureRef.current
-    pendingFeatureRef.current = undefined
-    feature?.()
-  }, [])
 
   useSuperwallEvents({
     handlerId: id,
@@ -138,9 +127,6 @@ export function usePlacement(callbacks: usePlacementCallbacks = {}) {
     },
     onPaywallError(error) {
       setState({ status: "error", error })
-      // Native won't resolve the register promise on error, so drop the pending
-      // feature here to avoid firing it on a later unrelated registerPlacement.
-      clearPendingFeature()
       callbacks.onError?.(error)
     },
     onPaywallPresent(info) {
@@ -160,18 +146,13 @@ export function usePlacement(callbacks: usePlacementCallbacks = {}) {
   // including Non-Gated dismissals, skips, and successful purchases — so awaiting
   // the promise is the correct gate for running `feature`. Letting JS infer this
   // from dismiss `result.type` is wrong: it can't distinguish Gated from Non-Gated.
+  // Each call runs its own `feature`, so overlapping calls can't unlock each other's.
   const registerPlacement = useCallback(
     async ({ placement, params, feature }: RegisterPlacementArgs) => {
-      pendingFeatureRef.current = feature
-      try {
-        await storeRegisterPlacement(placement, params, id)
-        runPendingFeature()
-      } catch (error) {
-        clearPendingFeature()
-        throw error
-      }
+      await storeRegisterPlacement(placement, params, id)
+      feature?.()
     },
-    [storeRegisterPlacement, id, runPendingFeature, clearPendingFeature],
+    [storeRegisterPlacement, id],
   )
 
   return {

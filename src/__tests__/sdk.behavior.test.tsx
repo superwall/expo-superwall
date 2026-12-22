@@ -262,6 +262,56 @@ describe("SDK behavior regressions", () => {
     })
   })
 
+  it("runs only the feature of the placement that was granted when calls overlap", async () => {
+    const resolvers: Record<string, () => void> = {}
+    const registerPlacement = jest.fn(
+      (placement: string) =>
+        new Promise<void>((resolve) => {
+          resolvers[placement] = resolve
+        }),
+    )
+    const openFeature = jest.fn()
+    const paidFeature = jest.fn()
+    let placementApi: ReturnType<typeof usePlacement> | undefined
+
+    useSuperwallStore.setState({ registerPlacement })
+
+    function Harness() {
+      placementApi = usePlacement()
+      return null
+    }
+
+    let renderer: TestRenderer.ReactTestRenderer
+    act(() => {
+      renderer = TestRenderer.create(
+        <SuperwallContext.Provider value={true}>
+          <Harness />
+        </SuperwallContext.Provider>,
+      )
+    })
+
+    const open = placementApi!.registerPlacement({ placement: "open", feature: openFeature })
+    const paid = placementApi!.registerPlacement({ placement: "paid", feature: paidFeature })
+
+    await act(async () => {
+      resolvers.open()
+      await open
+    })
+    expect(openFeature).toHaveBeenCalledTimes(1)
+    expect(paidFeature).not.toHaveBeenCalled()
+
+    await act(async () => {
+      resolvers.paid()
+      await paid
+    })
+    expect(openFeature).toHaveBeenCalledTimes(1)
+    expect(paidFeature).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      renderer!.unmount()
+    })
+  })
+
   it("stores missing platform API key failures and reports them once", async () => {
     const onConfigurationError = jest.fn()
     const configure = jest.fn().mockResolvedValue(undefined)
