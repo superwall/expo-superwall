@@ -1,3 +1,4 @@
+import { StrictMode } from "react"
 import TestRenderer, { act } from "react-test-renderer"
 
 const mockListeners = new Map<string, Set<(payload: any) => void>>()
@@ -70,8 +71,11 @@ jest.mock("../SuperwallExpoModule", () => ({
   },
 }))
 
-const mockGetInitialURL = jest.fn().mockResolvedValue(null)
-const mockAddLinkingListener = jest.fn(() => ({ remove: jest.fn() }))
+const mockGetInitialURL = jest.fn<Promise<string | null>, []>().mockResolvedValue(null)
+const mockAddLinkingListener = jest.fn<
+  { remove: jest.Mock },
+  [string, (event: { url: string }) => void]
+>(() => ({ remove: jest.fn() }))
 
 jest.mock("react-native", () => {
   return {
@@ -107,6 +111,8 @@ describe("SDK behavior regressions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockGetInitialURL.mockReset().mockResolvedValue(null)
+    mockAddLinkingListener.mockReset().mockImplementation(() => ({ remove: jest.fn() }))
     __resetSuperwallEventBridgeForTests()
     consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {})
     consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {})
@@ -794,5 +800,244 @@ describe("SDK behavior regressions", () => {
     act(() => {
       renderer!.unmount()
     })
+  })
+
+  it("does not leak a Linking listener or handle deep links after unmounting mid-flight", async () => {
+    let resolveInitialUrl: ((url: string | null) => void) | undefined
+    mockGetInitialURL.mockReturnValueOnce(
+      new Promise<string | null>((resolve) => {
+        resolveInitialUrl = resolve
+      }),
+    )
+
+    const removeListener = jest.fn()
+    let registeredUrlHandler: ((event: { url: string }) => void) | undefined
+    mockAddLinkingListener.mockImplementationOnce((_eventName, handler) => {
+      registeredUrlHandler = handler
+      return { remove: removeListener }
+    })
+
+    const configure = jest.fn().mockResolvedValue(undefined)
+    useSuperwallStore.setState({ configure })
+
+    let renderer: TestRenderer.ReactTestRenderer
+    act(() => {
+      renderer = TestRenderer.create(
+        <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>,
+      )
+    })
+
+    expect(mockGetInitialURL).toHaveBeenCalledTimes(1)
+    expect(resolveInitialUrl).toBeDefined()
+    expect(mockAddLinkingListener).toHaveBeenCalledTimes(1)
+    expect(mockAddLinkingListener).toHaveBeenCalledWith("url", expect.any(Function))
+    expect(registeredUrlHandler).toBeDefined()
+
+    // Unmount before Linking.getInitialURL() settles.
+    act(() => {
+      renderer!.unmount()
+    })
+    expect(removeListener).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveInitialUrl!("myapp://paywall?offer=welcome")
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    // Even if an emitter delivers a snapshotted callback after unmount, ignore it.
+    registeredUrlHandler!({ url: "myapp://late-event" })
+
+    expect(mockHandleDeepLink).not.toHaveBeenCalled()
+    expect(mockAddLinkingListener).toHaveBeenCalledTimes(1)
+    expect(removeListener).toHaveBeenCalledTimes(1)
+  })
+
+  it("forwards runtime deep links while getInitialURL is pending, ignores Expo URLs, and cleans up on unmount", async () => {
+    let resolveInitialUrl: ((url: string | null) => void) | undefined
+    mockGetInitialURL.mockReturnValueOnce(
+      new Promise<string | null>((resolve) => {
+        resolveInitialUrl = resolve
+      }),
+    )
+
+    const removeListener = jest.fn()
+    let registeredUrlHandler: ((event: { url: string }) => void) | undefined
+    mockAddLinkingListener.mockImplementationOnce((_eventName, handler) => {
+      registeredUrlHandler = handler
+      return { remove: removeListener }
+    })
+
+    const configure = jest.fn().mockResolvedValue(undefined)
+    useSuperwallStore.setState({ configure })
+
+    let renderer: TestRenderer.ReactTestRenderer
+    act(() => {
+      renderer = TestRenderer.create(
+        <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>,
+      )
+    })
+
+    expect(mockAddLinkingListener).toHaveBeenCalledWith("url", expect.any(Function))
+    expect(registeredUrlHandler).toBeDefined()
+    expect(resolveInitialUrl).toBeDefined()
+
+    // A deep link arriving while getInitialURL() is still in flight should be forwarded.
+    registeredUrlHandler!({ url: "myapp://runtime-link" })
+    expect(mockHandleDeepLink).toHaveBeenCalledWith("myapp://runtime-link")
+
+    // Expo scheme and expo.dev URLs remain ignored.
+    registeredUrlHandler!({ url: "exp://127.0.0.1:8081" })
+    registeredUrlHandler!({ url: "https://expo.dev/some-link" })
+    expect(mockHandleDeepLink).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveInitialUrl!("myapp://initial-link")
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(mockHandleDeepLink).toHaveBeenCalledTimes(2)
+    expect(mockHandleDeepLink).toHaveBeenLastCalledWith("myapp://initial-link")
+
+    act(() => {
+      renderer!.unmount()
+    })
+    expect(removeListener).toHaveBeenCalledTimes(1)
+  })
+
+  it("ignores Expo initial URLs and survives getInitialURL rejection or addEventListener failure", async () => {
+    const consoleDebugSpy = jest.spyOn(console, "debug").mockImplementation(() => {})
+    const configure = jest.fn().mockResolvedValue(undefined)
+    useSuperwallStore.setState({ configure })
+
+    try {
+      // Expo scheme returned from getInitialURL is ignored.
+      mockGetInitialURL.mockResolvedValueOnce("exp://127.0.0.1:8081")
+      let renderer: TestRenderer.ReactTestRenderer
+      await act(async () => {
+        renderer = TestRenderer.create(
+          <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>,
+        )
+        await Promise.resolve()
+      })
+      expect(mockHandleDeepLink).not.toHaveBeenCalled()
+      act(() => {
+        renderer!.unmount()
+      })
+
+      // Rejected getInitialURL does not surface an unhandled rejection or break runtime links.
+      mockGetInitialURL.mockRejectedValueOnce(new Error("initial URL failed"))
+      let registeredUrlHandler: ((event: { url: string }) => void) | undefined
+      const removeListener = jest.fn()
+      mockAddLinkingListener.mockImplementationOnce((_eventName, handler) => {
+        registeredUrlHandler = handler
+        return { remove: removeListener }
+      })
+      await act(async () => {
+        renderer = TestRenderer.create(
+          <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>,
+        )
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(mockHandleDeepLink).not.toHaveBeenCalled()
+      registeredUrlHandler!({ url: "myapp://after-reject" })
+      expect(mockHandleDeepLink).toHaveBeenCalledWith("myapp://after-reject")
+      act(() => {
+        renderer!.unmount()
+      })
+      expect(removeListener).toHaveBeenCalledTimes(1)
+
+      // Synchronous addEventListener failure is caught and does not crash mount or unmount.
+      mockAddLinkingListener.mockImplementationOnce(() => {
+        throw new Error("linking unavailable")
+      })
+      await act(async () => {
+        renderer = TestRenderer.create(
+          <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>,
+        )
+        await Promise.resolve()
+      })
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "[Superwall] Deep link setup failed",
+        expect.any(Error),
+      )
+      act(() => {
+        renderer!.unmount()
+      })
+    } finally {
+      consoleDebugSpy.mockRestore()
+    }
+  })
+
+  it("handles StrictMode double-mount without duplicate initial or runtime deep links", async () => {
+    const resolvers: Array<(url: string | null) => void> = []
+    const createDeferredInitialUrl = () =>
+      new Promise<string | null>((resolve) => {
+        resolvers.push(resolve)
+      })
+    mockGetInitialURL
+      .mockImplementationOnce(createDeferredInitialUrl)
+      .mockImplementationOnce(createDeferredInitialUrl)
+
+    const activeHandlers = new Set<(event: { url: string }) => void>()
+    const registerHandler = (_eventName: string, handler: (event: { url: string }) => void) => {
+      activeHandlers.add(handler)
+      return {
+        remove: jest.fn(() => {
+          activeHandlers.delete(handler)
+        }),
+      }
+    }
+    mockAddLinkingListener
+      .mockImplementationOnce(registerHandler)
+      .mockImplementationOnce(registerHandler)
+
+    const configure = jest.fn().mockResolvedValue(undefined)
+    useSuperwallStore.setState({ configure })
+
+    let renderer: TestRenderer.ReactTestRenderer
+    act(() => {
+      renderer = TestRenderer.create(
+        <StrictMode>
+          <SuperwallProvider apiKeys={{ ios: "provider-key" }}>{null}</SuperwallProvider>
+        </StrictMode>,
+      )
+    })
+
+    expect(resolvers).toHaveLength(2)
+    expect(mockAddLinkingListener).toHaveBeenCalledTimes(2)
+    expect(mockAddLinkingListener).toHaveBeenNthCalledWith(1, "url", expect.any(Function))
+    expect(mockAddLinkingListener).toHaveBeenNthCalledWith(2, "url", expect.any(Function))
+    expect(activeHandlers.size).toBe(1)
+
+    await act(async () => {
+      resolvers[0]!("myapp://stale-initial")
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(mockHandleDeepLink).not.toHaveBeenCalled()
+    expect(activeHandlers.size).toBe(1)
+
+    await act(async () => {
+      resolvers[1]!("myapp://active-initial")
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(mockHandleDeepLink).toHaveBeenCalledTimes(1)
+    expect(mockHandleDeepLink).toHaveBeenCalledWith("myapp://active-initial")
+    expect(activeHandlers.size).toBe(1)
+
+    for (const handler of activeHandlers) {
+      handler({ url: "myapp://strictmode-runtime" })
+    }
+    expect(mockHandleDeepLink).toHaveBeenCalledTimes(2)
+    expect(mockHandleDeepLink).toHaveBeenLastCalledWith("myapp://strictmode-runtime")
+
+    act(() => {
+      renderer!.unmount()
+    })
+    expect(activeHandlers.size).toBe(0)
   })
 })
