@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react"
-import { type EmitterSubscription, Linking, Platform } from "react-native"
+import { type ReactNode, useEffect } from "react"
+import { Linking, Platform } from "react-native"
 import { useShallow } from "zustand/shallow"
 import { useCustomPurchaseController } from "./CustomPurchaseControllerProvider"
 import SuperwallExpoModule from "./SuperwallExpoModule"
@@ -78,7 +78,6 @@ export function SuperwallProvider({
   children,
   onConfigurationError,
 }: SuperwallProviderProps) {
-  const deepLinkEventHandlerRef = useRef<EmitterSubscription>(null)
   const isUsingCustomPurchaseController = !!useCustomPurchaseController()
 
   // Handle onBackPressed callback from options
@@ -142,35 +141,44 @@ export function SuperwallProvider({
   }, [])
 
   useEffect(() => {
-    const handleDeepLink = async () => {
+    let isMounted = true
+
+    const handleUrl = (url: string) => {
+      if (!isMounted || !url) {
+        return
+      }
+      if (!isExpoDeepLink(url) && !isExpoPlatformUrl(url)) {
+        SuperwallExpoModule.handleDeepLink(url).catch((error) => {
+          console.debug("[Superwall] Non-Superwall deep link ignored", url, error)
+        })
+      }
+    }
+
+    let subscription: { remove?: () => void } | undefined
+    try {
+      subscription = Linking.addEventListener("url", (event) => {
+        handleUrl(event.url)
+      })
+    } catch (error) {
+      console.error("[Superwall] Deep link setup failed", error)
+    }
+
+    const handleInitialUrl = async () => {
       try {
         const url = await Linking.getInitialURL()
-        if (url && !isExpoDeepLink(url) && !isExpoPlatformUrl(url)) {
-          SuperwallExpoModule.handleDeepLink(url).catch((error) => {
-            console.debug("[Superwall] Non-Superwall deep link ignored", url, error)
-          })
+        if (url) {
+          handleUrl(url)
         }
       } catch (error) {
         console.debug("[Superwall] Failed to get initial URL", error)
       }
-
-      deepLinkEventHandlerRef.current = Linking.addEventListener("url", (event) => {
-        if (!isExpoDeepLink(event.url) && !isExpoPlatformUrl(event.url)) {
-          SuperwallExpoModule.handleDeepLink(event.url).catch((error) => {
-            console.debug("[Superwall] Non-Superwall deep link ignored", event.url, error)
-          })
-        }
-      })
     }
 
-    handleDeepLink().catch((error) => {
-      console.error("[Superwall] Deep link setup failed", error)
-    })
+    void handleInitialUrl()
 
     return () => {
-      if (deepLinkEventHandlerRef.current) {
-        deepLinkEventHandlerRef.current.remove()
-      }
+      isMounted = false
+      subscription?.remove?.()
     }
   }, [])
 
